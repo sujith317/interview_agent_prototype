@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Interview Agent</title>
+  <style>
+    /* ── Reset & Variables ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222636;
+      --border: #2e3348;
+      --accent: #6c63ff;
+      --accent-glow: rgba(108, 99, 255, 0.25);
+      --accent2: #00d4aa;
+      --text: #e8eaf6;
+      --muted: #8b90b0;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    /* ── App Shell ── */
+    .app {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .header .logo {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+
+    /* ── Progress Bar ── */
+    .progress-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 28px;
+    }
+    .progress-bar .seg {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.4s ease;
+    }
+    .progress-bar .seg.active { background: var(--accent); }
+    .progress-bar .seg.done { background: var(--accent2); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .card .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 24px;
+    }
+
+    /* ── Steps ── */
+    .step { display: none; }
+    .step.visible { display: block; }
+
+    /* ── Form ── */
+    .form-row { display: flex; gap: 16px; }
+    .form-row .field { flex: 1; }
+    .field { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 7px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+
+    /* ── Role Cards ── */
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .role-card {
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .role-card:hover { border-color: var(--accent); }
+    .role-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+    .role-card .role-title { font-weight: 600; font-size: 0.9rem; }
+    .role-card .role-meta { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+
+    /* ── Skill Sliders ── */
+    .skill-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .skill-item label { margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .skill-item label span.val {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      min-width: 28px;
+      text-align: center;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* ── Disclaimer ── */
+    .disclaimer-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      margin-bottom: 24px;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+    .disclaimer-box strong { color: var(--text); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .checkbox-row input[type=checkbox] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .checkbox-row span { font-size: 0.88rem; color: var(--muted); }
+
+    /* ── Voice Interview ── */
+    .q-number {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 10px;
+    }
+    .question-text {
+      font-size: 1.1rem;
+      line-height: 1.65;
+      margin-bottom: 24px;
+      padding: 18px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--accent);
+      min-height: 70px;
+    }
+
+    /* Mic button */
+    .mic-area { text-align: center; margin: 24px 0 18px; }
+    .mic-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 2rem;
+      color: var(--accent);
+      position: relative;
+    }
+    .mic-btn:hover { background: var(--accent-glow); transform: scale(1.05); }
+    .mic-btn.recording {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(239,68,68,0.1);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+      50% { box-shadow: 0 0 0 14px rgba(239,68,68,0); }
+    }
+    .mic-label {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Transcript */
+    .transcript-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      min-height: 70px;
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.6;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .transcript-box .placeholder { color: var(--muted); font-style: italic; }
+    .transcript-box .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--accent);
+      animation: blink 0.8s infinite;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* Status pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 16px;
+    }
+    .status-pill.listening { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .status-pill.processing { background: rgba(108,99,255,0.15); color: var(--accent); }
+    .status-pill.speaking { background: rgba(0,212,170,0.15); color: var(--accent2); }
+    .status-pill.idle { background: var(--surface2); color: var(--muted); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .dot.animate { animation: pulse-dot 1s infinite; }
+    @keyframes pulse-dot { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-primary:hover { background: #7c74ff; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-outline {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-row .btn-outline { flex: 0 0 auto; }
+    .btn-row .btn-primary { flex: 1; }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    .score-hero {
+      text-align: center;
+      padding: 28px 0 20px;
+    }
+    .score-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 5px solid var(--accent);
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: var(--surface2);
+      margin-bottom: 12px;
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+    .score-band {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .score-rec {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .score-breakdown {
+      margin-top: 24px;
+    }
+    .score-breakdown h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .q-score-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .q-score-label { font-size: 0.82rem; color: var(--muted); width: 64px; flex-shrink: 0; }
+    .q-score-bar-wrap { flex: 1; background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; }
+    .q-score-bar { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.8s ease; }
+    .q-score-val { font-size: 0.82rem; font-weight: 700; width: 42px; text-align: right; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .meta-item {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .meta-item .meta-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing:.06em; color: var(--muted); margin-bottom: 4px; }
+    .meta-item .meta-val { font-size: 1rem; font-weight: 700; }
+
+    /* Error */
+    .error-box {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--danger);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">🎤</div>
+    <h1>AI Interview Agent</h1>
+    <p>Voice-powered adaptive interviews, evaluated in real time</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar" id="progressBar">
+    <div class="seg" id="seg0"></div>
+    <div class="seg" id="seg1"></div>
+    <div class="seg" id="seg2"></div>
+    <div class="seg" id="seg3"></div>
+    <div class="seg" id="seg4"></div>
+    <div class="seg" id="seg5"></div>
+  </div>
+
+  <!-- Card -->
+  <div class="card">
+
+    <!-- ─── STEP 1: Candidate Intake ─── -->
+    <div class="step visible" id="step1">
+      <h2>Candidate Details</h2>
+      <p class="subtitle">Tell us a bit about yourself to get started.</p>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="name" placeholder="e.g. Arjun Sharma" />
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <input type="number" id="age" placeholder="25" min="16" max="70" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Years of Experience</label>
+          <select id="experience">
+            <option value="0-1">0 – 1 year (Fresher)</option>
+            <option value="1-3" selected>1 – 3 years</option>
+            <option value="3-5">3 – 5 years</option>
+            <option value="5-10">5 – 10 years</option>
+            <option value="10+">10+ years</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="arjun@example.com" />
+        </div>
+        <div class="field">
+          <label>Mobile</label>
+          <input type="tel" id="mobile" placeholder="+91 98765 43210" />
+        </div>
+      </div>
+
+      <div class="error-box" id="err1">Please fill in all required fields.</div>
+      <button class="btn btn-primary" onclick="goStep2()">Continue →</button>
+    </div>
+
+    <!-- ─── STEP 2: Role Selection ─── -->
+    <div class="step" id="step2">
+      <h2>Select Your Role</h2>
+      <p class="subtitle">Choose the position you are interviewing for.</p>
+
+      <div class="role-grid" id="roleGrid"></div>
+
+      <div class="error-box" id="err2">Please select a role.</div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep3()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 3: Skill Ratings ─── -->
+    <div class="step" id="step3">
+      <h2>Rate Your Skills</h2>
+      <p class="subtitle">Honestly rate your proficiency (1 = beginner, 5 = expert). This helps adapt the interview.</p>
+
+      <div class="skill-list" id="skillList"></div>
+
+      <button class="btn btn-primary" onclick="goStep4()">Continue →</button>
+    </div>
+
+    <!-- ─── STEP 4: Disclaimer ─── -->
+    <div class="step" id="step4">
+      <h2>Before We Begin</h2>
+      <p class="subtitle">Please read and accept the following.</p>
+
+      <div class="disclaimer-box">
+        <strong>This interview is conducted by an AI system.</strong><br/><br/>
+        Your voice responses will be transcribed and evaluated automatically.
+        The session is <strong>timed and monitored</strong>. Please ensure you are
+        in a quiet environment with a working microphone.<br/><br/>
+        Answer all questions <strong>independently and honestly</strong>.
+        Do not use external resources, AI tools, or assistance from others.
+        Your results will be based solely on your own knowledge.<br/><br/>
+        By proceeding, you confirm you understand and agree to these terms.
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="acceptDisclaimer" />
+        <span>I have read and agree to the above terms</span>
+      </div>
+
+      <div class="error-box" id="err4">You must accept the disclaimer to continue.</div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="goStep(3)">← Back</button>
+        <button class="btn btn-primary" onclick="startInterview()">
+          <span id="startBtnText">Start Interview</span>
+          <span id="startBtnSpinner" class="spinner" style="display:none"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 5: Voice Interview ─── -->
+    <div class="step" id="step5">
+      <div class="q-number" id="qNumber">Question 1 of 5</div>
+
+      <div id="statusPill" class="status-pill idle">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Ready</span>
+      </div>
+
+      <div class="question-text" id="questionText">Loading your first question…</div>
+
+      <div class="mic-area">
+        <button class="mic-btn" id="micBtn" onclick="toggleRecording()" disabled>
+          <span id="micIcon">🎤</span>
+        </button>
+        <span class="mic-label" id="micLabel">Tap to speak</span>
+      </div>
+
+      <div class="transcript-box" id="transcriptBox">
+        <span class="placeholder" id="transcriptPlaceholder">Your answer will appear here as you speak…</span>
+        <span id="transcriptText" style="display:none"></span>
+      </div>
+
+      <div class="error-box" id="err5">Could not submit — please try again.</div>
+
+      <div class="btn-row">
+        <button class="btn btn-outline" id="retryBtn" onclick="clearTranscript()" style="display:none">↺ Redo</button>
+        <button class="btn btn-primary" id="submitBtn" onclick="submitAnswer()" disabled>Submit Answer →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 6: Results ─── -->
+    <div class="step" id="step6">
+      <div class="score-hero">
+        <div class="score-circle" id="scoreCircle">—</div>
+        <div class="score-band" id="scoreBand">Computing…</div>
+        <div class="score-rec" id="scoreRec"></div>
+      </div>
+
+      <div class="score-breakdown">
+        <h3>Question-by-Question Breakdown</h3>
+        <div id="qBreakdown"></div>
+      </div>
+
+      <div class="meta-grid" id="metaGrid"></div>
+
+      <button class="btn btn-primary" style="margin-top:28px" onclick="location.reload()">
+        Start New Interview
+      </button>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════
+const state = {
+  currentStep: 1,
+  candidate: {},
+  selectedRole: null,
+  skills: {},
+  interviewId: null,
+  currentQuestion: '',
+  transcript: '',
+  isRecording: false,
+  isProcessing: false,
+  recognition: null,
+  synth: window.speechSynthesis,
+  questionNumber: 1,
+  totalQuestions: 5,
+};
+
+// ═══════════════════════════════════════════
+// Step Navigation
+// ═══════════════════════════════════════════
+function goStep(n) {
+  document.getElementById(`step${state.currentStep}`).classList.remove('visible');
+  document.getElementById(`step${n}`).classList.add('visible');
+  state.currentStep = n;
+  updateProgress(n);
+}
+
+function updateProgress(step) {
+  for (let i = 0; i < 6; i++) {
+    const seg = document.getElementById(`seg${i}`);
+    seg.classList.remove('active', 'done');
+    if (i < step - 1) seg.classList.add('done');
+    else if (i === step - 1) seg.classList.add('active');
+  }
+}
+
+// ═══════════════════════════════════════════
+// Step 1 → 2
+// ═══════════════════════════════════════════
+function goStep2() {
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  if (!name || !email) {
+    showError('err1');
+    return;
+  }
+  state.candidate = {
+    name,
+    age: document.getElementById('age').value,
+    experience: document.getElementById('experience').value,
+    email,
+    mobile: document.getElementById('mobile').value,
+  };
+  hideError('err1');
+  loadRoles();
+  goStep(2);
+}
+
+async function loadRoles() {
+  const res = await fetch('/api/roles');
+  const data = await res.json();
+  const grid = document.getElementById('roleGrid');
+  grid.innerHTML = '';
+  data.roles.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'role-card';
+    card.dataset.role = r;
+    const parts = r.split(' (');
+    card.innerHTML = `<div class="role-title">${parts[0]}</div><div class="role-meta">${parts[1] ? '(' + parts[1] : ''}</div>`;
+    card.onclick = () => selectRole(r, card);
+    grid.appendChild(card);
+  });
+}
+
+function selectRole(role, el) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedRole = role;
+}
+
+// ═══════════════════════════════════════════
+// Step 2 → 3
+// ═══════════════════════════════════════════
+async function goStep3() {
+  if (!state.selectedRole) { showError('err2'); return; }
+  hideError('err2');
+
+  const res = await fetch(`/api/skills?role=${encodeURIComponent(state.selectedRole)}`);
+  const data = await res.json();
+  const list = document.getElementById('skillList');
+  list.innerHTML = '';
+  data.skills.forEach(skill => {
+    const item = document.createElement('div');
+    item.className = 'skill-item';
+    item.innerHTML = `
+      <label>
+        <span>${skill}</span>
+        <span class="val" id="val_${slugify(skill)}">3</span>
+      </label>
+      <input type="range" min="1" max="5" value="3" id="slider_${slugify(skill)}"
+        oninput="updateSkillVal('${slugify(skill)}', this.value)" />`;
+    list.appendChild(item);
+    state.skills[skill] = 3;
+  });
+  goStep(3);
+}
+
+function slugify(s) { return s.replace(/[^a-z0-9]/gi, '_'); }
+function updateSkillVal(id, v) {
+  document.getElementById(`val_${id}`).textContent = v;
+  // find skill name from slider id
+  document.querySelectorAll('.skill-item').forEach(item => {
+    const slider = item.querySelector('input[type=range]');
+    if (slider && slider.id === `slider_${id}`) {
+      const skillName = item.querySelector('label span:first-child').textContent;
+      state.skills[skillName] = parseInt(v);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// Step 3 → 4
+// ═══════════════════════════════════════════
+function goStep4() {
+  // Capture final slider values
+  document.querySelectorAll('.skill-item').forEach(item => {
+    const slider = item.querySelector('input[type=range]');
+    const skillName = item.querySelector('label span:first-child').textContent;
+    if (slider) state.skills[skillName] = parseInt(slider.value);
+  });
+  goStep(4);
+}
+
+// ═══════════════════════════════════════════
+// Start Interview
+// ═══════════════════════════════════════════
+async function startInterview() {
+  if (!document.getElementById('acceptDisclaimer').checked) {
+    showError('err4'); return;
+  }
+  hideError('err4');
+
+  setStartLoading(true);
+  try {
+    const payload = {
+      ...state.candidate,
+      role: state.selectedRole,
+      skills: state.skills,
+    };
+    const res = await fetch('/api/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    state.interviewId = data.interview_id;
+    state.totalQuestions = data.total_questions;
+    goStep(5);
+    displayQuestion(data.question, 1);
+  } catch (e) {
+    alert('Failed to start interview. Check your API key and try again.');
+  } finally {
+    setStartLoading(false);
+  }
+}
+
+function setStartLoading(on) {
+  document.getElementById('startBtnText').textContent = on ? 'Starting…' : 'Start Interview';
+  document.getElementById('startBtnSpinner').style.display = on ? 'inline-block' : 'none';
+  document.querySelector('#step4 .btn-primary').disabled = on;
+}
+
+// ═══════════════════════════════════════════
+// Question Display + TTS
+// ═══════════════════════════════════════════
+function displayQuestion(text, number) {
+  state.currentQuestion = text;
+  state.questionNumber = number;
+  document.getElementById('qNumber').textContent =
+    `Question ${number} of ${state.totalQuestions}`;
+  document.getElementById('questionText').textContent = text;
+  clearTranscript();
+  setStatus('speaking');
+  speakText(text, () => {
+    setStatus('idle');
+    document.getElementById('micBtn').disabled = false;
+    document.getElementById('micLabel').textContent = 'Tap to speak your answer';
+  });
+}
+
+function speakText(text, onEnd) {
+  if (!state.synth) { if (onEnd) onEnd(); return; }
+  state.synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 0.95;
+  utter.pitch = 1;
+  utter.volume = 1;
+  // Pick a good voice if available
+  const voices = state.synth.getVoices();
+  const preferred = voices.find(v => v.name.includes('Google') && v.lang.startsWith('en')) ||
+                    voices.find(v => v.lang.startsWith('en-'));
+  if (preferred) utter.voice = preferred;
+  utter.onend = () => { if (onEnd) onEnd(); };
+  utter.onerror = () => { if (onEnd) onEnd(); };
+  state.synth.speak(utter);
+}
+
+// ═══════════════════════════════════════════
+// Speech Recognition (STT)
+// ═══════════════════════════════════════════
+function toggleRecording() {
+  if (state.isProcessing) return;
+  if (state.isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert('Your browser does not support voice input. Please use Chrome or Edge.');
+    return;
+  }
+  state.synth.cancel(); // stop TTS if still speaking
+
+  const rec = new SpeechRecognition();
+  rec.lang = 'en-US';
+  rec.interimResults = true;
+  rec.continuous = true;
+  rec.maxAlternatives = 1;
+  state.recognition = rec;
+
+  let finalTranscript = '';
+
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) { finalTranscript += t + ' '; }
+      else { interim += t; }
+    }
+    updateTranscriptDisplay(finalTranscript + interim);
+    state.transcript = finalTranscript.trim();
+  };
+
+  rec.onerror = (e) => {
+    console.warn('STT error:', e.error);
+    stopRecording();
+  };
+
+  rec.onend = () => {
+    if (state.isRecording) rec.start(); // keep going
+  };
+
+  rec.start();
+  state.isRecording = true;
+  document.getElementById('micBtn').classList.add('recording');
+  document.getElementById('micIcon').textContent = '⏹';
+  document.getElementById('micLabel').textContent = 'Recording… tap to stop';
+  setStatus('listening');
+
+  document.getElementById('transcriptPlaceholder').style.display = 'none';
+  document.getElementById('transcriptText').style.display = 'inline';
+}
+
+function stopRecording() {
+  state.isRecording = false;
+  if (state.recognition) { state.recognition.stop(); state.recognition = null; }
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micIcon').textContent = '🎤';
+  document.getElementById('micLabel').textContent = 'Tap to speak again';
+  setStatus('idle');
+
+  // Remove cursor blinking if any
+  const cursor = document.querySelector('.cursor');
+  if (cursor) cursor.remove();
+
+  if (state.transcript.trim().length > 2) {
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('retryBtn').style.display = 'inline-flex';
+  }
+}
+
+function updateTranscriptDisplay(text) {
+  const box = document.getElementById('transcriptText');
+  box.textContent = text;
+}
+
+function clearTranscript() {
+  state.transcript = '';
+  document.getElementById('transcriptText').textContent = '';
+  document.getElementById('transcriptText').style.display = 'none';
+  document.getElementById('transcriptPlaceholder').style.display = 'inline';
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('retryBtn').style.display = 'none';
+  if (state.recognition) { state.recognition.stop(); state.recognition = null; }
+  state.isRecording = false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micIcon').textContent = '🎤';
+  document.getElementById('micLabel').textContent = 'Tap to speak your answer';
+  setStatus('idle');
+}
+
+// ═══════════════════════════════════════════
+// Submit Answer
+// ═══════════════════════════════════════════
+async function submitAnswer() {
+  const answer = state.transcript.trim() || document.getElementById('transcriptText').textContent.trim();
+  if (!answer) return;
+
+  state.isProcessing = true;
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('retryBtn').style.display = 'none';
+  document.getElementById('micBtn').disabled = true;
+  setStatus('processing');
+  hideError('err5');
+
+  try {
+    const res = await fetch('/api/respond', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ interview_id: state.interviewId, answer }),
+    });
+    const data = await res.json();
+
+    if (data.done) {
+      showResults(data);
+    } else {
+      state.isProcessing = false;
+      document.getElementById('micBtn').disabled = false;
+      displayQuestion(data.question, data.question_number);
+    }
+  } catch (e) {
+    state.isProcessing = false;
+    document.getElementById('micBtn').disabled = false;
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('retryBtn').style.display = 'inline-flex';
+    showError('err5');
+    setStatus('idle');
+  }
+}
+
+// ═══════════════════════════════════════════
+// Results
+// ═══════════════════════════════════════════
+function showResults(data) {
+  goStep(6);
+  state.synth.cancel();
+
+  const circle = document.getElementById('scoreCircle');
+  const band = document.getElementById('scoreBand');
+  const rec = document.getElementById('scoreRec');
+
+  circle.textContent = `${data.final_score}`;
+  circle.style.borderColor = data.color || 'var(--accent)';
+  circle.style.boxShadow = `0 0 30px ${data.color || 'var(--accent)'}44`;
+  band.textContent = data.band;
+  band.style.color = data.color || 'var(--accent)';
+  rec.textContent = data.recommendation;
+
+  // Per-question breakdown
+  const breakdown = document.getElementById('qBreakdown');
+  breakdown.innerHTML = '';
+  (data.per_question_scores || []).forEach((s, i) => {
+    const pct = Math.min(100, s);
+    const color = s >= 70 ? 'var(--success)' : s >= 50 ? 'var(--warn)' : 'var(--danger)';
+    const row = document.createElement('div');
+    row.className = 'q-score-row';
+    row.innerHTML = `
+      <div class="q-score-label">Q${i + 1}</div>
+      <div class="q-score-bar-wrap">
+        <div class="q-score-bar" style="width:0%;background:${color}" data-pct="${pct}"></div>
+      </div>
+      <div class="q-score-val" style="color:${color}">${s}%</div>`;
+    breakdown.appendChild(row);
+  });
+
+  // Animate bars after render
+  setTimeout(() => {
+    document.querySelectorAll('.q-score-bar').forEach(bar => {
+      bar.style.width = bar.dataset.pct + '%';
+    });
+  }, 100);
+
+  // Meta grid
+  const meta = document.getElementById('metaGrid');
+  meta.innerHTML = `
+    <div class="meta-item">
+      <div class="meta-label">Role</div>
+      <div class="meta-val" style="font-size:.85rem">${state.selectedRole || '—'}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Questions Answered</div>
+      <div class="meta-val">${(data.raw_scores || []).length} / ${state.totalQuestions}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Raw Avg Score</div>
+      <div class="meta-val">${data.simple_average || '—'} / 100</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Calibrated Score</div>
+      <div class="meta-val">${data.final_score} / 100</div>
+    </div>`;
+
+  // Speak closing
+  speakText(`Thank you for completing the interview, ${state.candidate.name || ''}. Your final score is ${data.final_score} out of 100. ${data.recommendation}.`);
+}
+
+// ═══════════════════════════════════════════
+// Status Pill
+// ═══════════════════════════════════════════
+function setStatus(state_) {
+  const pill = document.getElementById('statusPill');
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  pill.className = `status-pill ${state_}`;
+  dot.className = `dot ${['listening','processing','speaking'].includes(state_) ? 'animate' : ''}`;
+  const labels = { idle:'Ready', listening:'Listening…', processing:'Evaluating…', speaking:'AI Speaking…' };
+  txt.textContent = labels[state_] || 'Ready';
+}
+
+// ═══════════════════════════════════════════
+// Helpers
+// ═══════════════════════════════════════════
+function showError(id) { document.getElementById(id).style.display = 'block'; }
+function hideError(id) { document.getElementById(id).style.display = 'none'; }
+
+// Pre-load voices
+window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+// Init progress
+updateProgress(1);
+</script>
+</body>
+</html>
